@@ -13,6 +13,7 @@ def test_question_order_and_labels():
         ("coupons_redeemed", "Bonos redimidos"),
         ("cards", "Tarjetas"),
         ("qr", "QR"),
+        ("bold", "Bold"),
         ("sistecredito", "Sistecrédito"),
         ("addi", "Addi"),
         ("expenses", "Gastos"),

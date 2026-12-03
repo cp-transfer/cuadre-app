@@ -26,6 +26,7 @@ NOTE_FIELD_LABELS = (
     ("coupons_redeemed", "Bonos redimidos"),
     ("cards", "Tarjeta"),
     ("qr", "QR"),
+    ("bold", "Bold"),
     ("sistecredito", "Sistecrédito"),
     ("addi", "Addi"),
     ("expenses", "Gastos"),
@@ -75,6 +76,7 @@ def build_report_sections(
             "MEDIOS DE PAGO",
             (
                 ("QR", format_cop(amounts.qr)),
+                ("Bold", format_cop(amounts.bold)),
                 ("Tarjeta", format_cop(amounts.cards)),
                 ("Sistecrédito", format_cop(amounts.sistecredito)),
                 ("Addi", format_cop(amounts.addi)),

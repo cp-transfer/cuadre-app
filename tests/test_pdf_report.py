@@ -23,6 +23,7 @@ def reconciliation():
         coupons_sold_other_method_details="Transferencia",
         coupons_redeemed=20000,
         qr=100000,
+        bold=25000,
         cards=100000,
         sistecredito=80000,
         addi=50000,
@@ -34,6 +35,7 @@ def reconciliation():
         field_notes={
             "net_sales": "Venta del día",
             "qr": "Pago confirmado",
+            "bold": "Pago confirmado",
         },
     )
 
@@ -62,6 +64,7 @@ def test_report_sections_contain_all_required_data(reconciliation):
     assert ("Otros ingresos", "$50.000 (Transferencia)") in all_entries
     assert ("Bonos redimidos", "$20.000") in all_entries
     assert ("QR", "$100.000") in all_entries
+    assert ("Bold", "$25.000") in all_entries
     assert ("Tarjeta", "$100.000") in all_entries
     assert ("Sistecrédito", "$80.000") in all_entries
     assert ("Addi", "$50.000") in all_entries
@@ -99,6 +102,7 @@ def test_report_contains_notes(reconciliation):
 
     assert notes["Ventas netas"] == "Venta del día"
     assert notes["QR"] == "Pago confirmado"
+    assert notes["Bold"] == "Pago confirmado"
 
 
 def test_pdf_is_generated(reconciliation, tmp_path):

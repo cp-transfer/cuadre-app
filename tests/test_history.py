@@ -18,6 +18,7 @@ def reconciliation():
         net_sales=150000,
         cards=20000,
         qr=10000,
+        bold=7000,
         coupons_sold_cash=5000,
         coupons_sold_other_method=15000,
         coupons_sold_other_method_details="Transferencia",
@@ -77,6 +78,7 @@ def test_save_submission_creates_complete_archive(
 
     assert metadata["amounts"]["net_sales"] == 150000
     assert metadata["amounts"]["bags"] == 12
+    assert metadata["amounts"]["bold"] == 7000
     assert (
         metadata["amounts"]["coupons_sold_other_method_details"]
         == "Transferencia"

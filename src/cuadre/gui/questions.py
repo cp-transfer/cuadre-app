@@ -23,6 +23,7 @@ QUESTION_DEFINITIONS = (
     QuestionDefinition("coupons_redeemed", "Bonos redimidos", "money"),
     QuestionDefinition("cards", "Tarjetas", "money"),
     QuestionDefinition("qr", "QR", "money"),
+    QuestionDefinition("bold", "Bold", "money"),
     QuestionDefinition("sistecredito", "Sistecrédito", "money"),
     QuestionDefinition("addi", "Addi", "money"),
     QuestionDefinition("expenses", "Gastos", "money"),

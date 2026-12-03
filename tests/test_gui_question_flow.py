@@ -74,7 +74,7 @@ def test_completion_emits_all_collected_data(qapp):
         )
     )
 
-    for _ in range(13):
+    for _ in range(14):
         flow.answer_input.setText("")
         flow._accept_answer()
 
@@ -82,7 +82,7 @@ def test_completion_emits_all_collected_data(qapp):
     assert len(received) == 1
 
     values, notes, details = received[0]
-    assert len(values) == 13
+    assert len(values) == 14
     assert all(value == 0 for value in values.values())
     assert notes == {}
     assert details == ""

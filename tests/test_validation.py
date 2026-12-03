@@ -136,6 +136,7 @@ ALL_RAW_VALUES = {
     "net_sales": "150.000",
     "cards": "20.000",
     "qr": "10.000",
+    "bold": "15.000",
     "sistecredito": "",
     "addi": None,
     "coupons_redeemed": "5.000",
@@ -158,6 +159,7 @@ def test_build_reconciliation_amounts():
     assert amounts.net_sales == 150000
     assert amounts.cards == 20000
     assert amounts.qr == 10000
+    assert amounts.bold == 15000
     assert amounts.sistecredito == 0
     assert amounts.addi == 0
     assert amounts.coupons_redeemed == 5000

@@ -15,6 +15,7 @@ def calculate_expected_cash(amounts: ReconciliationAmounts) -> int:
         amounts.net_sales
         - amounts.cards
         - amounts.qr
+        - amounts.bold
         - amounts.sistecredito
         - amounts.addi
         - amounts.coupons_redeemed

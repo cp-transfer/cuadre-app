@@ -121,3 +121,20 @@ def test_other_method_coupon_sales_do_not_change_expected_cash():
 
     assert calculate_expected_cash(without_other_method) == 790_000
     assert calculate_expected_cash(with_other_method) == 790_000
+
+
+def test_bold_reduces_expected_cash_like_qr():
+    qr_amount = 100_000
+
+    qr_reconciliation = ReconciliationAmounts(
+        net_sales=500_000,
+        qr=qr_amount,
+    )
+
+    bold_reconciliation = ReconciliationAmounts(
+        net_sales=500_000,
+        bold=qr_amount,
+    )
+
+    assert calculate_expected_cash(qr_reconciliation) == 400_000
+    assert calculate_expected_cash(bold_reconciliation) == 400_000

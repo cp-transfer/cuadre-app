@@ -246,6 +246,7 @@ class ReconciliationPreview(QWidget):
             "",
             "PAGOS",
             f"QR: {format_cop(amounts.qr)}",
+            f"Bold: {format_cop(amounts.bold)}",
             f"Tarjeta: {format_cop(amounts.cards)}",
             f"Sistecrédito: {format_cop(amounts.sistecredito)}",
             f"Addi: {format_cop(amounts.addi)}",

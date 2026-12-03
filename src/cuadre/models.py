@@ -9,6 +9,7 @@ MONETARY_FIELDS = (
     "net_sales",
     "cards",
     "qr",
+    "bold",
     "sistecredito",
     "addi",
     "coupons_redeemed",
@@ -32,6 +33,7 @@ class ReconciliationAmounts:
     net_sales: int = 0
     cards: int = 0
     qr: int = 0
+    bold: int = 0
     sistecredito: int = 0
     addi: int = 0
     coupons_redeemed: int = 0

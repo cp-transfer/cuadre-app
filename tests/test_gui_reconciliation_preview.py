@@ -30,6 +30,7 @@ def make_reconciliation(
             net_sales=500000,
             coupons_sold_other_method=20000,
             coupons_sold_other_method_details="Transferencia",
+            bold=25000,
             bags=5,
             garments=12,
             field_notes={"net_sales": "Venta del día"},
@@ -74,6 +75,8 @@ def test_preview_displays_amounts_notes_and_other_income(qapp):
     assert "5" in texts
     assert "Prendas" in texts
     assert "12" in texts
+    assert "Bold" in texts
+    assert "$25.000" in texts
 
 
 def test_preview_displays_cash_verification(qapp):
@@ -225,7 +228,7 @@ def test_notify_continues_when_printing_fails(qapp, monkeypatch):
     def fake_notify(title, message):
         events.append("notify")
         assert title.startswith("CP COMPANY")
-        assert message.strip()
+        assert "Bold: $25.000" in message
         return "Notification sent"
 
     monkeypatch.setattr(
