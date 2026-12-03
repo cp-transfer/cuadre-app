@@ -29,6 +29,7 @@ def reconciliation():
         field_notes={
             "net_sales": "Venta del día",
             "bags": "Conteo confirmado",
+            "cards": "Suma ingresada: 10.000+10.000",
         },
     )
 
@@ -77,6 +78,9 @@ def test_save_submission_creates_complete_archive(
     assert metadata["employee_name"] == "Empleado de prueba"
 
     assert metadata["amounts"]["net_sales"] == 150000
+    assert metadata["amounts"]["field_notes"]["cards"] == (
+        "Suma ingresada: 10.000+10.000"
+    )
     assert metadata["amounts"]["bags"] == 12
     assert metadata["amounts"]["bold"] == 7000
     assert (

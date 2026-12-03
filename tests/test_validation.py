@@ -3,6 +3,7 @@ import pytest
 from cuadre.validation import (
     build_reconciliation_amounts,
     parse_money,
+    parse_money_input,
     parse_quantity,
     validate_cash_verification,
 )
@@ -26,6 +27,52 @@ from cuadre.validation import (
 def test_parse_valid_money(value, expected):
     assert parse_money(value) == expected
 
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("100+100", 200),
+        ("100+100+150+150", 500),
+        ("1.000+2.000", 3000),
+        ("1,000 + 2,000", 3000),
+        ("0+250+300", 550),
+    ],
+)
+def test_parse_money_accepts_addition_expressions(value, expected):
+    assert parse_money(value) == expected
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "100-200",
+        "-100+200",
+        "100+-200",
+        "100++200",
+        "+100",
+        "100+",
+        "100*2",
+        "100/2",
+        "100+abc",
+        "100+1.5",
+    ],
+)
+def test_parse_money_rejects_invalid_expressions(value):
+    with pytest.raises(ValueError):
+        parse_money(value)
+
+
+def test_parse_money_input_returns_original_addition_expression():
+    amount, expression = parse_money_input(" 100 + 200 + 300 ")
+
+    assert amount == 600
+    assert expression == "100 + 200 + 300"
+
+
+def test_parse_money_input_returns_no_expression_for_ordinary_amount():
+    amount, expression = parse_money_input("150.000")
+
+    assert amount == 150000
+    assert expression is None
 
 @pytest.mark.parametrize(
     "value",
@@ -248,3 +295,37 @@ def test_build_reconciliation_amounts_rejects_malformed_values_for_every_field(f
             raw_values,
             coupons_sold_other_method_details="Tarjeta",
         )
+
+def test_build_reconciliation_amounts_parses_and_preserves_expression():
+    raw_values = {
+        **ALL_RAW_VALUES,
+        "net_sales": "100.000+50.000",
+    }
+
+    amounts = build_reconciliation_amounts(
+        raw_values,
+        field_notes={"cards": "Valores revisados"},
+        coupons_sold_other_method_details="Tarjeta",
+    )
+
+    assert amounts.net_sales == 150000
+    assert amounts.field_notes["net_sales"] == (
+        "Suma ingresada: 100.000+50.000"
+    )
+
+
+def test_build_reconciliation_amounts_preserves_existing_note_with_expression():
+    raw_values = {
+        **ALL_RAW_VALUES,
+        "cards": "10.000+5.000",
+    }
+
+    amounts = build_reconciliation_amounts(
+        raw_values,
+        coupons_sold_other_method_details="Tarjeta",
+    )
+
+    assert amounts.cards == 15000
+    assert amounts.field_notes["cards"] == (
+        "Valores revisados\nSuma ingresada: 10.000+5.000"
+    )

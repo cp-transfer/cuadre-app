@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
 )
 
 from cuadre.gui.questions import QUESTION_DEFINITIONS
-from cuadre.validation import parse_money, parse_quantity
+from cuadre.validation import parse_money_input, parse_quantity
 
 
 class QuestionFlow(QWidget):
@@ -130,13 +130,16 @@ class QuestionFlow(QWidget):
         raw_value = self.answer_input.text()
 
         try:
+            expression = None
+
             if question.value_type == "quantity":
                 value = parse_quantity(
                     raw_value,
                     field_name=question.label,
                 )
             else:
-                value = parse_money(raw_value)
+                value, expression = parse_money_input(raw_value)
+
         except (TypeError, ValueError):
             self.feedback_label.setText(
                 "Ingrese un número entero válido y no negativo."
@@ -146,7 +149,19 @@ class QuestionFlow(QWidget):
             return
 
         self.values[question.field_name] = value
+        if expression is not None:
+            expression_note = f"Suma ingresada: {expression}"
+            existing_note = self.field_notes.get(
+                question.field_name,
+                "",
+            )
 
+            self.field_notes[question.field_name] = "\n".join(
+                note
+                for note in (existing_note, expression_note)
+                if note
+            )
+            self._update_note_button(question.field_name)
         if (
             question.field_name == "coupons_sold_other_method"
             and value > 0

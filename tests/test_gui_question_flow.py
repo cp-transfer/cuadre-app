@@ -86,3 +86,38 @@ def test_completion_emits_all_collected_data(qapp):
     assert all(value == 0 for value in values.values())
     assert notes == {}
     assert details == ""
+
+def test_addition_expression_is_parsed_and_preserved_as_note(qapp):
+    flow = QuestionFlow()
+
+    flow.answer_input.setText("100+200+300")
+    flow._accept_answer()
+
+    assert flow.values["net_sales"] == 600
+    assert flow.field_notes["net_sales"] == (
+        "Suma ingresada: 100+200+300"
+    )
+
+
+def test_addition_expression_preserves_existing_note(qapp):
+    flow = QuestionFlow()
+    flow.field_notes["net_sales"] = "Venta revisada"
+
+    flow.answer_input.setText("100+200")
+    flow._accept_answer()
+
+    assert flow.values["net_sales"] == 300
+    assert flow.field_notes["net_sales"] == (
+        "Venta revisada\nSuma ingresada: 100+200"
+    )
+
+
+def test_invalid_addition_expression_does_not_advance(qapp):
+    flow = QuestionFlow()
+
+    flow.answer_input.setText("100++200")
+    flow._accept_answer()
+
+    assert "net_sales" not in flow.values
+    assert flow._question_index == 0
+    assert "número entero válido" in flow.feedback_label.text()

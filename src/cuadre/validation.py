@@ -48,9 +48,36 @@ def _parse_nonnegative_integer(value: object, field_name: str) -> int:
     raise ValueError(f"{field_name} must be a valid nonnegative integer.")
 
 
+def parse_money_input(value: object) -> tuple[int, str | None]:
+    """
+    Parse a monetary amount expressed in whole COP.
+
+    Addition expressions are supported and returned separately so the
+    original expression can be preserved as an explanatory note.
+    """
+    if not isinstance(value, str) or "+" not in value:
+        return _parse_nonnegative_integer(value, "Monetary amount"), None
+
+    expression = value.strip()
+    terms = expression.split("+")
+
+    if not expression or any(not term.strip() for term in terms):
+        raise ValueError(
+            "Monetary amount must be a valid nonnegative integer."
+        )
+
+    total = sum(
+        _parse_nonnegative_integer(term, "Monetary amount")
+        for term in terms
+    )
+
+    return total, expression
+
+
 def parse_money(value: object) -> int:
     """Parse a monetary amount expressed in whole COP."""
-    return _parse_nonnegative_integer(value, "Monetary amount")
+    amount, _expression = parse_money_input(value)
+    return amount
 
 
 def parse_quantity(value: object, field_name: str = "Quantity") -> int:
@@ -83,6 +110,7 @@ def build_reconciliation_amounts(
         raise ValueError(f"Unknown reconciliation fields: {names}")
 
     parsed_values = {}
+    parsed_notes = {} if field_notes is None else dict(field_notes)
 
     for name in ALL_FIELDS:
         if name in INFORMATIONAL_FIELDS:
@@ -91,12 +119,23 @@ def build_reconciliation_amounts(
                 field_name=name,
             )
         else:
-            parsed_values[name] = parse_money(raw_values[name])
+            amount, expression = parse_money_input(raw_values[name])
+            parsed_values[name] = amount
+
+            if expression is not None:
+                expression_note = f"Suma ingresada: {expression}"
+                existing_note = parsed_notes.get(name, "")
+
+                parsed_notes[name] = "\n".join(
+                    note
+                    for note in (existing_note, expression_note)
+                    if note
+                )
 
     return ReconciliationAmounts(
         **parsed_values,
         coupons_sold_other_method_details=coupons_sold_other_method_details,
-        field_notes={} if field_notes is None else field_notes,
+        field_notes=parsed_notes,
     )
 
 def validate_cash_verification(
