@@ -322,6 +322,7 @@ def test_build_reconciliation_amounts_preserves_existing_note_with_expression():
 
     amounts = build_reconciliation_amounts(
         raw_values,
+        field_notes={"cards": "Valores revisados"},
         coupons_sold_other_method_details="Tarjeta",
     )
 
