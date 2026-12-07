@@ -4,6 +4,7 @@ from PySide6.QtWidgets import QApplication
 
 from cuadre.gui.question_flow import QuestionFlow
 from cuadre.gui.questions import QUESTION_DEFINITIONS
+import cuadre.gui.question_flow as question_flow_module
 
 
 @pytest.fixture(scope="session")
@@ -186,3 +187,51 @@ def test_bags_value_is_requested_when_quantity_is_positive(qapp):
 
     expected_next = QUESTION_DEFINITIONS[flow._question_index].label
     assert flow.question_label.text() == expected_next
+
+def test_question_description_is_displayed(qapp):
+    flow = QuestionFlow()
+
+    assert flow.description_label.text() == (
+        flow.field_descriptions["net_sales"]
+    )
+
+    assert not flow.description_label.isHidden()
+
+
+def test_description_changes_with_question(qapp):
+    flow = QuestionFlow()
+
+    flow.answer_input.setText("100000")
+    flow._accept_answer()
+
+    assert flow.question_label.text() == (
+        "Bonos vendidos en efectivo"
+    )
+
+    assert flow.description_label.text() == (
+        flow.field_descriptions["coupons_sold_cash"]
+    )
+
+
+def test_missing_descriptions_do_not_break_question_flow(
+    qapp,
+    monkeypatch,
+):
+    monkeypatch.setattr(
+        question_flow_module,
+        "load_field_descriptions",
+        lambda: {},
+    )
+
+    flow = QuestionFlow()
+
+    assert flow.question_label.text() == "Ventas netas"
+    assert flow.description_label.text() == ""
+    assert flow.description_label.isHidden()
+
+    flow.answer_input.setText("100000")
+    flow._accept_answer()
+
+    assert flow.question_label.text() == (
+        "Bonos vendidos en efectivo"
+    )

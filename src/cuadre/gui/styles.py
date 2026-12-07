@@ -58,6 +58,12 @@ def build_stylesheet(zoom: int = 100) -> str:
             font-weight: 700;
             background: transparent;
         }}
+        QLabel#questionDescription {{
+            color: {MUTED};
+            font-size: {small}px;
+            font-style: italic;
+            background: transparent;
+        }}
         QLabel#metadata {{
             color: {LIGHT};
             font-size: {small}px;

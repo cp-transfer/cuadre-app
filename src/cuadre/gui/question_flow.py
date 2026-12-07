@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
 )
 
 from cuadre.gui.questions import QUESTION_DEFINITIONS
+from cuadre.gui.descriptions import load_field_descriptions
 from cuadre.validation import parse_money_input, parse_quantity
 
 
@@ -30,6 +31,8 @@ class QuestionFlow(QWidget):
         self.values: dict[str, int] = {}
         self.field_notes: dict[str, str] = {}
         self.other_method_details = ""
+
+        self.field_descriptions = load_field_descriptions()
 
         self._question_index = 0
         self._showing_other_method_details = False
@@ -54,6 +57,12 @@ class QuestionFlow(QWidget):
         self.question_label.setWordWrap(True)
         layout.addWidget(self.question_label)
 
+        self.description_label = QLabel()
+        self.description_label.setObjectName("questionDescription")
+        self.description_label.setWordWrap(True)
+        self.description_label.hide()
+        layout.addWidget(self.description_label)
+
         self.answer_input = QLineEdit()
         self.answer_input.setObjectName("answerInput")
         self.answer_input.setPlaceholderText("Ingrese el valor")
@@ -72,9 +81,21 @@ class QuestionFlow(QWidget):
 
         layout.addStretch(1)
 
+    def _set_description(self, field_name: str) -> None:
+        """Display the description associated with a field."""
+        description = self.field_descriptions.get(
+            field_name,
+            "",
+        )
+
+        self.description_label.setText(description)
+        self.description_label.setVisible(bool(description))
+
     def _show_current_step(self) -> None:
         self.feedback_label.clear()
         self.answer_input.clear()
+        self.description_label.clear()
+        self.description_label.hide()
 
         if self._showing_other_method_details:
             self.instruction_label.setText(
@@ -82,6 +103,9 @@ class QuestionFlow(QWidget):
             )
             self.question_label.setText(
                 "¿Qué medios de pago se utilizaron?"
+            )
+            self._set_description(
+                "coupons_sold_other_method_details"
             )
             self.answer_input.setPlaceholderText("Describa los medios de pago")
             self.note_button.hide()
@@ -93,6 +117,7 @@ class QuestionFlow(QWidget):
                 "Ingrese el valor. Deje vacío cuando no haya movimiento."
             )
             self.question_label.setText(question.label)
+            self._set_description(question.field_name)
 
             if question.value_type == "quantity":
                 self.answer_input.setPlaceholderText(
@@ -290,6 +315,8 @@ class QuestionFlow(QWidget):
         self.answer_input.hide()
         self.note_button.hide()
         self.feedback_label.clear()
+        self.description_label.clear()
+        self.description_label.hide()
 
         self.completed.emit(
             self.values.copy(),

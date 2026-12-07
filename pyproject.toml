@@ -29,4 +29,7 @@ testpaths = ["tests"]
 pythonpath = ["src"]
 
 [tool.setuptools.package-data]
-cuadre = ["assets/logos/*.png"]
+cuadre = [
+    "assets/logos/*.png",
+    "assets/descriptions.ini",
+]
