@@ -22,3 +22,15 @@ def test_scaled_metric_tracks_zoom_and_never_returns_zero():
     assert scaled(20, 80) == 16
     assert scaled(20, 130) == 26
     assert scaled(1, 80) == 1
+
+def test_zoom_label_has_transparent_background():
+    from cuadre.gui.styles import build_stylesheet
+
+    stylesheet = build_stylesheet()
+
+    zoom_style = stylesheet.split(
+        "QLabel#zoomLabel",
+        1,
+    )[1].split("}", 1)[0]
+
+    assert "background: transparent" in zoom_style

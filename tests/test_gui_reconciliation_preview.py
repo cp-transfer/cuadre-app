@@ -279,3 +279,52 @@ def test_notify_continues_when_printing_fails(qapp, monkeypatch):
     assert "Notification sent" in dialogs[0][2]
     assert "Printer unavailable" in dialogs[0][2]
     assert str(archive_path) in dialogs[0][2]
+
+def test_print_emits_saved_signal_after_archive(
+    qapp,
+    monkeypatch,
+):
+    import cuadre.gui.reconciliation_preview as preview_module
+    from cuadre.printing import system_printer
+
+    events = []
+
+    def fake_save(*args):
+        events.append("archive")
+        return "/downloads/Cuadre/Historial/test"
+
+    def fake_print(*args):
+        events.append("print")
+        return "Job sent"
+
+    monkeypatch.setattr(
+        preview_module,
+        "save_submission",
+        fake_save,
+    )
+
+    monkeypatch.setattr(
+        system_printer,
+        "print_reconciliation",
+        fake_print,
+    )
+
+    monkeypatch.setattr(
+        preview_module.QMessageBox,
+        "information",
+        lambda *args: None,
+    )
+
+    widget = ReconciliationPreview(make_reconciliation())
+
+    widget.submission_saved.connect(
+        lambda: events.append("saved")
+    )
+
+    widget._print_reconciliation()
+
+    assert events == [
+        "archive",
+        "saved",
+        "print",
+    ]

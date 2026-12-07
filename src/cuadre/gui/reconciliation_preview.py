@@ -5,7 +5,7 @@ from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QStandardPaths
+from PySide6.QtCore import Qt, QStandardPaths, Signal
 from cuadre.storage.history import save_submission
 from PySide6.QtWidgets import (
     QFrame,
@@ -26,6 +26,8 @@ from cuadre.models import Reconciliation
 
 class ReconciliationPreview(QWidget):
     """Display a completed reconciliation for employee inspection."""
+
+    submission_saved = Signal()
 
     def __init__(
         self,
@@ -201,6 +203,7 @@ class ReconciliationPreview(QWidget):
                     self.reconciliation,
                     downloads_dir,
                 )
+                self.submission_saved.emit()
 
             except (RuntimeError, ValueError, OSError) as error:
                 QMessageBox.critical(
@@ -328,6 +331,7 @@ class ReconciliationPreview(QWidget):
                     downloads_dir,
                     submitted_at=submitted_at,
                 )
+                self.submission_saved.emit()
             except (RuntimeError, ValueError, OSError) as error:
                 QMessageBox.critical(
                     self,

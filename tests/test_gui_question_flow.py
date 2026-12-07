@@ -235,3 +235,49 @@ def test_missing_descriptions_do_not_break_question_flow(
     assert flow.question_label.text() == (
         "Bonos vendidos en efectivo"
     )
+
+def test_back_restores_previous_answer_and_current_draft(qapp):
+    flow = QuestionFlow()
+
+    flow.answer_input.setText("100+200")
+    flow._accept_answer()
+
+    assert flow._question_index == 1
+
+    flow.answer_input.setText("450")
+
+    assert flow.go_back() is True
+
+    assert flow._question_index == 0
+    assert flow.answer_input.text() == "100+200"
+
+    flow._accept_answer()
+
+    assert flow._question_index == 1
+    assert flow.answer_input.text() == "450"
+
+
+def test_back_is_unavailable_on_first_question(qapp):
+    flow = QuestionFlow()
+
+    assert flow.can_go_back is False
+    assert flow.go_back() is False
+
+
+def test_reopen_last_question_preserves_collected_values(qapp):
+    flow = QuestionFlow()
+
+    while not flow._completed:
+        flow.answer_input.setText("")
+        flow._accept_answer()
+
+    original_values = flow.values.copy()
+
+    flow.reopen_last_question()
+
+    assert flow._completed is False
+    assert flow.values == original_values
+    assert flow._question_index == len(QUESTION_DEFINITIONS) - 1
+    assert flow.question_label.text() == (
+        QUESTION_DEFINITIONS[-1].label
+    )

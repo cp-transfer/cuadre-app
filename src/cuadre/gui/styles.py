@@ -128,7 +128,11 @@ def build_stylesheet(zoom: int = 100) -> str:
             font-style: italic;
             background: transparent;
         }}
-        QLabel#zoomLabel {{ color: {MUTED}; font-size: {small}px; }}
+        QLabel#zoomLabel {{
+            color: {MUTED};
+            font-size: {small}px;
+            background: transparent;
+        }}
 
         QPushButton {{
             min-width: {scaled(32, zoom)}px;

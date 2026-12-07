@@ -14,7 +14,7 @@ from cuadre.gui.cash_verification import CashVerificationWidget
 from cuadre.models import Reconciliation
 from cuadre.validation import build_reconciliation_amounts
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QAction, QPixmap
+from PySide6.QtGui import QAction, QPixmap, QCloseEvent
 from PySide6.QtWidgets import (
     QFrame,
     QGridLayout,
@@ -67,6 +67,8 @@ class MainWindow(QMainWindow):
         self.resize(1180, 780)
         self.setMinimumSize(960, 640)
         self._build_menu()
+        self.current_screen = "questions"
+        self.submission_saved = False
         self._build_ui()
         self._apply_zoom()
 
@@ -143,8 +145,27 @@ class MainWindow(QMainWindow):
         content_layout = QVBoxLayout(content)
         self.content_layout = content_layout
         content_layout.setContentsMargins(28, 28, 28, 28)
+        navigation_layout = QHBoxLayout()
+        navigation_layout.setSpacing(10)
+
+        self.back_button = QPushButton("← Atrás")
+        self.back_button.setObjectName("backButton")
+        self.back_button.clicked.connect(self._go_back)
+
+        self.close_button = QPushButton("Cerrar")
+        self.close_button.setObjectName("closeButton")
+        self.close_button.clicked.connect(self.close)
+
+        navigation_layout.addWidget(self.back_button)
+        navigation_layout.addStretch(1)
+        navigation_layout.addWidget(self.close_button)
+
+        content_layout.addLayout(navigation_layout)
         self.question_flow = QuestionFlow(content)
         self.question_flow.completed.connect(self._on_questions_completed)
+        self.question_flow.navigation_state_changed.connect(
+            self._update_navigation_controls
+        )
         content_layout.addWidget(self.question_flow)
         root_layout.addWidget(content, 1)
 
@@ -225,6 +246,7 @@ class MainWindow(QMainWindow):
 
         self.setCentralWidget(root)
         self._refresh_header_metadata()
+        self._update_navigation_controls()
 
     def _refresh_header_metadata(self) -> None:
         now = datetime.now().astimezone()
@@ -243,6 +265,7 @@ class MainWindow(QMainWindow):
         self.reconciliation_values = values
         self.reconciliation_notes = notes
         self.other_method_details = other_method_details
+        self.submission_saved = False
 
         try:
             self.reconciliation_amounts = build_reconciliation_amounts(
@@ -261,18 +284,37 @@ class MainWindow(QMainWindow):
             )
             return
 
+        # Remove obsolete verification and preview widgets.
+        for widget in (
+            self.cash_verification_widget,
+            self.preview_widget,
+        ):
+            if widget is not None:
+                self.content_layout.removeWidget(widget)
+                widget.hide()
+                widget.deleteLater()
+
+        self.cash_verification_widget = None
+        self.preview_widget = None
+
+        # Preserve QuestionFlow for backward navigation.
         self.question_flow.hide()
-        self.content_layout.removeWidget(self.question_flow)
-        self.question_flow.deleteLater()
 
         self.cash_verification_widget = CashVerificationWidget(
             self.expected_cash,
             self,
         )
+
         self.cash_verification_widget.completed.connect(
             self._on_cash_verification_completed
         )
-        self.content_layout.addWidget(self.cash_verification_widget)
+
+        self.content_layout.addWidget(
+            self.cash_verification_widget
+        )
+
+        self.current_screen = "cash_verification"
+        self._update_navigation_controls()
 
     def _on_cash_verification_completed(self, verification) -> None:
         self.reconciliation = Reconciliation(
@@ -284,14 +326,100 @@ class MainWindow(QMainWindow):
         )
 
         self.cash_verification_widget.hide()
-        self.content_layout.removeWidget(self.cash_verification_widget)
-        self.cash_verification_widget.deleteLater()
+
+        if self.preview_widget is not None:
+            self.content_layout.removeWidget(self.preview_widget)
+            self.preview_widget.hide()
+            self.preview_widget.deleteLater()
 
         self.preview_widget = ReconciliationPreview(
             self.reconciliation,
             self,
         )
+
+        self.preview_widget.submission_saved.connect(
+            self._mark_submission_saved
+        )
+
         self.content_layout.addWidget(self.preview_widget)
+
+        self.current_screen = "preview"
+        self._update_navigation_controls()
+
+    def _go_back(self) -> None:
+        """Navigate backward without destroying the previous screen."""
+
+        if self.current_screen == "preview":
+            self.preview_widget.hide()
+            self.cash_verification_widget.show()
+
+            self.current_screen = "cash_verification"
+            self.submission_saved = False
+
+        elif self.current_screen == "cash_verification":
+            self.cash_verification_widget.hide()
+
+            self.question_flow.reopen_last_question()
+            self.question_flow.show()
+
+            self.current_screen = "questions"
+            self.submission_saved = False
+
+        elif self.current_screen == "questions":
+            self.question_flow.go_back()
+
+        self._update_navigation_controls()
+
+
+    def _update_navigation_controls(self) -> None:
+        """Update navigation availability for the active screen."""
+
+        if self.current_screen == "questions":
+            self.back_button.setEnabled(
+                self.question_flow.can_go_back
+            )
+        else:
+            self.back_button.setEnabled(True)
+
+
+    def _mark_submission_saved(self) -> None:
+        """Record that the current reconciliation has been archived."""
+        self.submission_saved = True
+
+
+    def _has_unsaved_work(self) -> bool:
+        """Check whether the current workflow contains unarchived data."""
+
+        return bool(
+            self.question_flow.values
+            or self.question_flow.field_notes
+            or self.question_flow.other_method_details
+            or self.question_flow.answer_input.text().strip()
+            or self.reconciliation_values is not None
+            or self.cash_verification_widget is not None
+            or self.preview_widget is not None
+        ) and not self.submission_saved
+
+
+    def closeEvent(self, event: QCloseEvent) -> None:
+        """Confirm before discarding an unarchived reconciliation."""
+
+        if self._has_unsaved_work():
+            answer = QMessageBox.question(
+                self,
+                "Cerrar Cuadre",
+                "Hay información del cuadre que aún no se ha guardado.\n\n"
+                "¿Desea cerrar la aplicación y descartar estos datos?",
+                QMessageBox.StandardButton.Yes
+                | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+
+            if answer != QMessageBox.StandardButton.Yes:
+                event.ignore()
+                return
+
+        event.accept()
 
     def _set_zoom(self, value: int) -> None:
         self.zoom = clamp_zoom(value)

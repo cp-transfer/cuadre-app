@@ -24,6 +24,7 @@ class QuestionFlow(QWidget):
     """Collect reconciliation values one question at a time."""
 
     completed = Signal(object, object, str)
+    navigation_state_changed = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -31,6 +32,7 @@ class QuestionFlow(QWidget):
         self.values: dict[str, int] = {}
         self.field_notes: dict[str, str] = {}
         self.other_method_details = ""
+        self._draft_answers: dict[str, str] = {}
 
         self.field_descriptions = load_field_descriptions()
 
@@ -134,6 +136,30 @@ class QuestionFlow(QWidget):
         else:
             self._finish()
 
+        if self._showing_other_method_details:
+            self.answer_input.setText(
+                self._draft_answers.get(
+                    "coupons_sold_other_method_details",
+                    self.other_method_details,
+                )
+            )
+
+        elif self._question_index < len(QUESTION_DEFINITIONS):
+            question = QUESTION_DEFINITIONS[self._question_index]
+
+            default_value = (
+                str(self.values[question.field_name])
+                if question.field_name in self.values
+                else ""
+            )
+
+            self.answer_input.setText(
+                self._draft_answers.get(
+                    question.field_name,
+                    default_value,
+                )
+            )
+        self.navigation_state_changed.emit()
         self.answer_input.setFocus()
 
     def _accept_answer(self) -> None:
@@ -151,6 +177,9 @@ class QuestionFlow(QWidget):
                 return
 
             self.other_method_details = details
+            self._draft_answers[
+                "coupons_sold_other_method_details"
+            ] = details
             self._showing_other_method_details = False
             self._question_index += 1
             self._show_current_step()
@@ -182,20 +211,32 @@ class QuestionFlow(QWidget):
             return
 
         self.values[question.field_name] = value
+        self._draft_answers[question.field_name] = raw_value.strip()
+
+        existing_note = self.field_notes.get(
+            question.field_name,
+            "",
+        )
+
+        preserved_lines = [
+            line
+            for line in existing_note.splitlines()
+            if not line.startswith("Suma ingresada:")
+        ]
 
         if expression is not None:
-            expression_note = f"Suma ingresada: {expression}"
-            existing_note = self.field_notes.get(
-                question.field_name,
-                "",
+            preserved_lines.append(
+                f"Suma ingresada: {expression}"
             )
 
+        if preserved_lines:
             self.field_notes[question.field_name] = "\n".join(
-                note
-                for note in (existing_note, expression_note)
-                if note
+                preserved_lines
             )
-            self._update_note_button(question.field_name)
+        else:
+            self.field_notes.pop(question.field_name, None)
+
+        self._update_note_button(question.field_name)
 
         # A positive garments-exchange quantity requires a saved note.
         if (
@@ -304,6 +345,59 @@ class QuestionFlow(QWidget):
             self.note_button.setText("Editar nota")
         else:
             self.note_button.setText("Agregar nota")
+
+    @property
+    def can_go_back(self) -> bool:
+        """Whether the user can return to an earlier question."""
+        return (
+            self._showing_other_method_details
+            or self._question_index > 0
+        )
+
+
+    def go_back(self) -> bool:
+        """Return to the previous question without losing entered data."""
+        if self._completed:
+            return False
+
+        if self._showing_other_method_details:
+            self._draft_answers[
+                "coupons_sold_other_method_details"
+            ] = self.answer_input.text()
+
+            self._showing_other_method_details = False
+            self._show_current_step()
+            return True
+
+        if self._question_index <= 0:
+            return False
+
+        current_question = QUESTION_DEFINITIONS[
+            self._question_index
+        ]
+
+        self._draft_answers[current_question.field_name] = (
+            self.answer_input.text()
+        )
+
+        self._question_index -= 1
+        self._show_current_step()
+
+        return True
+
+
+    def reopen_last_question(self) -> None:
+        """Reopen the last question after returning from cash verification."""
+        if not self._completed:
+            return
+
+        self._completed = False
+        self._question_index = len(QUESTION_DEFINITIONS) - 1
+
+        self.answer_input.show()
+        self.note_button.show()
+
+        self._show_current_step()
 
     def _finish(self) -> None:
         if self._completed:
