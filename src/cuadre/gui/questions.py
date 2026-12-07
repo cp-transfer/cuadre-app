@@ -33,6 +33,11 @@ QUESTION_DEFINITIONS = (
         "money",
     ),
     QuestionDefinition("bags", "Bolsas", "quantity"),
+    QuestionDefinition(
+        "bags_value",
+        "Valor total de bolsas",
+        "money",
+    ),
     QuestionDefinition("garments", "Prendas", "quantity"),
     QuestionDefinition(
         "garments_exchange",

@@ -97,12 +97,31 @@ class ReconciliationPreview(QWidget):
                     "Otros ingresos",
                     f"{format_cop(value)} — {details}",
                 )
+
+            elif field_name == "bags":
+                self._add_row(
+                    content_layout,
+                    "Bolsas",
+                    f"{value} - {format_cop(amounts.bags_value)}",
+                )
+
+                for note_field in ("bags", "bags_value"):
+                    note = amounts.field_notes.get(note_field, "")
+                    if note:
+                        self._add_note(content_layout, note)
+
+                continue
+
+            elif field_name == "bags_value":
+                continue
+
             elif question.value_type == "money":
                 self._add_row(
                     content_layout,
                     question.label,
                     format_cop(value),
                 )
+
             else:
                 self._add_row(
                     content_layout,
@@ -256,9 +275,9 @@ class ReconciliationPreview(QWidget):
             f"Recaudo SC: {format_cop(amounts.sistecredito_collections)}",
             "",
             "OPERACIÓN",
-            f"Bolsas: {amounts.bags}",
+            f"Bolsas: {amounts.bags} - {format_cop(amounts.bags_value)}",
             f"Prendas: {amounts.garments}",
-            f"Canjes: {amounts.garments_exchange}",
+            f"Prendas por canje: {amounts.garments_exchange}",
         ])
 
         if verification.discrepancy_note:

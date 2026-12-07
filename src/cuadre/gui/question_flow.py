@@ -7,7 +7,6 @@ from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
-    QHBoxLayout,
     QLabel,
     QLineEdit,
     QPushButton,
@@ -86,6 +85,7 @@ class QuestionFlow(QWidget):
             )
             self.answer_input.setPlaceholderText("Describa los medios de pago")
             self.note_button.hide()
+
         elif self._question_index < len(QUESTION_DEFINITIONS):
             question = QUESTION_DEFINITIONS[self._question_index]
 
@@ -93,11 +93,19 @@ class QuestionFlow(QWidget):
                 "Ingrese el valor. Deje vacío cuando no haya movimiento."
             )
             self.question_label.setText(question.label)
-            self.answer_input.setPlaceholderText(
-                "Ingrese un valor entero"
-            )
+
+            if question.value_type == "quantity":
+                self.answer_input.setPlaceholderText(
+                    "Ingrese un valor entero"
+                )
+            else:
+                self.answer_input.setPlaceholderText(
+                    "Ingrese un valor"
+                )
+
             self.note_button.show()
             self._update_note_button(question.field_name)
+
         else:
             self._finish()
 
@@ -149,6 +157,7 @@ class QuestionFlow(QWidget):
             return
 
         self.values[question.field_name] = value
+
         if expression is not None:
             expression_note = f"Suma ingresada: {expression}"
             existing_note = self.field_notes.get(
@@ -162,23 +171,42 @@ class QuestionFlow(QWidget):
                 if note
             )
             self._update_note_button(question.field_name)
+
+        # A positive garments-exchange quantity requires a saved note.
+        if (
+            question.field_name == "garments_exchange"
+            and value > 0
+            and not self.field_notes.get(
+                "garments_exchange",
+                "",
+            ).strip()
+        ):
+            if not self._edit_note():
+                return
+
         if (
             question.field_name == "coupons_sold_other_method"
             and value > 0
         ):
             self._showing_other_method_details = True
+
+        elif question.field_name == "bags" and value == 0:
+            # Skip the bags-value question when no bags were sold.
+            self.values["bags_value"] = "0"
+            self._question_index += 2
+
         else:
             self._question_index += 1
 
         self._show_current_step()
 
-    def _edit_note(self) -> None:
+    def _edit_note(self) -> bool:
         if (
             self._completed
             or self._showing_other_method_details
             or self._question_index >= len(QUESTION_DEFINITIONS)
         ):
-            return
+            return False
 
         question = QUESTION_DEFINITIONS[self._question_index]
 
@@ -188,9 +216,15 @@ class QuestionFlow(QWidget):
 
         layout = QVBoxLayout(dialog)
 
-        instruction = QLabel(
-            "Agregue una explicación si lo considera necesario."
-        )
+        if question.field_name == "garments_exchange":
+            instruction = QLabel(
+                "Explique quién recibe las prendas y el motivo del canje."
+            )
+        else:
+            instruction = QLabel(
+                "Agregue una explicación si lo considera necesario."
+            )
+
         instruction.setWordWrap(True)
         layout.addWidget(instruction)
 
@@ -199,6 +233,12 @@ class QuestionFlow(QWidget):
             self.field_notes.get(question.field_name, "")
         )
         editor.setMinimumHeight(120)
+
+        if question.field_name == "garments_exchange":
+            editor.setPlaceholderText(
+                "¿Quién recibe? ¿Cuántas recibe? ¿Motivo?"
+            )
+
         layout.addWidget(editor)
 
         buttons = QDialogButtonBox(
@@ -209,16 +249,30 @@ class QuestionFlow(QWidget):
         buttons.rejected.connect(dialog.reject)
         layout.addWidget(buttons)
 
-        if dialog.exec() == QDialog.DialogCode.Accepted:
-            note = editor.toPlainText().strip()
-
-            if note:
-                self.field_notes[question.field_name] = note
-            else:
-                self.field_notes.pop(question.field_name, None)
-
-            self._update_note_button(question.field_name)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
             self.answer_input.setFocus()
+            return False
+
+        note = editor.toPlainText().strip()
+
+        if (
+            question.field_name == "garments_exchange"
+            and not note
+        ):
+            self.feedback_label.setText(
+                "La nota de prendas por canje es obligatoria."
+            )
+            self.answer_input.setFocus()
+            return False
+
+        if note:
+            self.field_notes[question.field_name] = note
+        else:
+            self.field_notes.pop(question.field_name, None)
+
+        self._update_note_button(question.field_name)
+        self.answer_input.setFocus()
+        return True
 
     def _update_note_button(self, field_name: str) -> None:
         if self.field_notes.get(field_name):

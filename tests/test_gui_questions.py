@@ -19,6 +19,7 @@ def test_question_order_and_labels():
         ("expenses", "Gastos"),
         ("sistecredito_collections", "Recaudo Sistecrédito"),
         ("bags", "Bolsas"),
+        ("bags_value", "Valor total de bolsas"),
         ("garments", "Prendas"),
         ("garments_exchange", "Prendas por canje"),
     )

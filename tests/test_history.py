@@ -24,12 +24,14 @@ def reconciliation():
         coupons_sold_other_method_details="Transferencia",
         expenses=3000,
         bags=12,
+        bags_value=8400,
         garments=8,
         garments_exchange=2,
         field_notes={
             "net_sales": "Venta del día",
             "bags": "Conteo confirmado",
             "cards": "Suma ingresada: 10.000+10.000",
+            "garments_exchange": "María recibe dos prendas por dotación.",
         },
     )
 
@@ -82,6 +84,10 @@ def test_save_submission_creates_complete_archive(
         "Suma ingresada: 10.000+10.000"
     )
     assert metadata["amounts"]["bags"] == 12
+    assert metadata["amounts"]["bags_value"] == 8400
+    assert metadata["amounts"]["field_notes"]["garments_exchange"] == (
+        "María recibe dos prendas por dotación."
+    )
     assert metadata["amounts"]["bold"] == 7000
     assert (
         metadata["amounts"]["coupons_sold_other_method_details"]

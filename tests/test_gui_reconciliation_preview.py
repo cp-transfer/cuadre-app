@@ -32,8 +32,13 @@ def make_reconciliation(
             coupons_sold_other_method_details="Transferencia",
             bold=25000,
             bags=5,
+            bags_value=3500,
             garments=12,
-            field_notes={"net_sales": "Venta del día"},
+            garments_exchange=2,
+            field_notes={
+                "net_sales": "Venta del día",
+                "garments_exchange": "Juan recibe dos prendas por dotación.",
+            },
         )
 
     if verification is None:
@@ -72,11 +77,12 @@ def test_preview_displays_amounts_notes_and_other_income(qapp):
     assert "$20.000 — Transferencia" in texts
     assert "Nota: Venta del día" in texts
     assert "Bolsas" in texts
-    assert "5" in texts
+    assert "5 - $3.500" in texts
     assert "Prendas" in texts
     assert "12" in texts
     assert "Bold" in texts
     assert "$25.000" in texts
+    assert "Nota: Juan recibe dos prendas por dotación." in texts
 
 
 def test_preview_displays_cash_verification(qapp):

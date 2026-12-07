@@ -19,14 +19,21 @@ MONETARY_FIELDS = (
     "sistecredito_collections",
 )
 
+INFORMATIONAL_MONETARY_FIELDS = (
+    "bags_value",
+)
+
 INFORMATIONAL_FIELDS = (
     "bags",
     "garments",
     "garments_exchange",
 )
 
-ALL_FIELDS = MONETARY_FIELDS + INFORMATIONAL_FIELDS
-
+ALL_FIELDS = (
+    MONETARY_FIELDS
+    + INFORMATIONAL_MONETARY_FIELDS
+    + INFORMATIONAL_FIELDS
+)
 
 @dataclass(frozen=True)
 class ReconciliationAmounts:
@@ -43,6 +50,7 @@ class ReconciliationAmounts:
     sistecredito_collections: int = 0
 
     bags: int = 0
+    bags_value: int = 0
     garments: int = 0
     garments_exchange: int = 0
 
@@ -78,6 +86,19 @@ class ReconciliationAmounts:
 
             if not isinstance(note, str):
                 raise TypeError(f"Note for {name} must be text.")
+
+        garments_exchange_note = self.field_notes.get(
+            "garments_exchange",
+            "",
+        )
+
+        if (
+            self.garments_exchange > 0
+            and not garments_exchange_note.strip()
+        ):
+            raise ValueError(
+                "A note is required for garments exchanged."
+            )
 
         object.__setattr__(
             self,

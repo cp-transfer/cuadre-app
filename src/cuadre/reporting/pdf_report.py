@@ -32,6 +32,7 @@ NOTE_FIELD_LABELS = (
     ("expenses", "Gastos"),
     ("sistecredito_collections", "Recaudo Sistecrédito"),
     ("bags", "Bolsas"),
+    ("bags_value", "Valor total de bolsas"),
     ("garments", "Prendas"),
     ("garments_exchange", "Prendas por canje"),
 )
@@ -95,7 +96,10 @@ def build_report_sections(
         (
             "INFORMACIÓN",
             (
-                ("Bolsas", str(amounts.bags)),
+                (
+                    "Bolsas",
+                    f"{amounts.bags} - {format_cop(amounts.bags_value)}",
+                ),
                 ("Prendas", str(amounts.garments)),
                 ("Prendas por canje", str(amounts.garments_exchange)),
             ),

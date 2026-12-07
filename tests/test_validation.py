@@ -192,14 +192,25 @@ ALL_RAW_VALUES = {
     "expenses": "2.000",
     "sistecredito_collections": "1.000",
     "bags": "10",
+    "bags_value": "700",
     "garments": "25",
-    "garments_exchange": "2",
+    "garments_exchange": "0",
 }
 
 
 def test_build_reconciliation_amounts():
+    raw_values = {
+        **ALL_RAW_VALUES,
+        "garments_exchange": "2",
+    }
+
     amounts = build_reconciliation_amounts(
-        ALL_RAW_VALUES,
+        raw_values,
+        field_notes={
+            "garments_exchange": (
+                "Juan recibe dos prendas por cambio."
+            ),
+        },
         coupons_sold_other_method_details="Tarjeta y QR",
     )
 
@@ -216,8 +227,12 @@ def test_build_reconciliation_amounts():
     assert amounts.expenses == 2000
     assert amounts.sistecredito_collections == 1000
     assert amounts.bags == 10
+    assert amounts.bags_value == 700
     assert amounts.garments == 25
     assert amounts.garments_exchange == 2
+    assert amounts.field_notes["garments_exchange"] == (
+        "Juan recibe dos prendas por cambio."
+    )
 
 
 def test_build_reconciliation_amounts_preserves_field_notes():
@@ -330,3 +345,31 @@ def test_build_reconciliation_amounts_preserves_existing_note_with_expression():
     assert amounts.field_notes["cards"] == (
         "Valores revisados\nSuma ingresada: 10.000+5.000"
     )
+
+def test_build_reconciliation_amounts_parses_bags_value_expression():
+    raw_values = {
+        **ALL_RAW_VALUES,
+        "bags_value": "500+200",
+    }
+
+    amounts = build_reconciliation_amounts(
+        raw_values,
+        coupons_sold_other_method_details="Tarjeta",
+    )
+
+    assert amounts.bags_value == 700
+    assert amounts.field_notes["bags_value"] == (
+        "Suma ingresada: 500+200"
+    )
+
+def test_build_reconciliation_amounts_requires_garments_exchange_note():
+    raw_values = {
+        **ALL_RAW_VALUES,
+        "garments_exchange": "2",
+    }
+
+    with pytest.raises(ValueError, match="note is required"):
+        build_reconciliation_amounts(
+            raw_values,
+            coupons_sold_other_method_details="Tarjeta",
+        )

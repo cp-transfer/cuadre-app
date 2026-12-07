@@ -30,12 +30,14 @@ def reconciliation():
         expenses=30000,
         sistecredito_collections=10000,
         bags=5,
+        bags_value=3500,
         garments=20,
         garments_exchange=2,
         field_notes={
             "net_sales": "Venta del día",
             "qr": "Pago confirmado",
             "bold": "Pago confirmado",
+            "garments_exchange": "Juan recibe dos prendas por dotación.",
         },
     )
 
@@ -70,7 +72,7 @@ def test_report_sections_contain_all_required_data(reconciliation):
     assert ("Addi", "$50.000") in all_entries
     assert ("Gastos", "$30.000") in all_entries
     assert ("Recaudo Sistecrédito", "$10.000") in all_entries
-    assert ("Bolsas", "5") in all_entries
+    assert ("Bolsas", "5 - $3.500") in all_entries
     assert ("Prendas", "20") in all_entries
     assert ("Prendas por canje", "2") in all_entries
     assert ("Verificación", "OK") in all_entries
@@ -103,7 +105,6 @@ def test_report_contains_notes(reconciliation):
     assert notes["Ventas netas"] == "Venta del día"
     assert notes["QR"] == "Pago confirmado"
     assert notes["Bold"] == "Pago confirmado"
-
 
 def test_pdf_is_generated(reconciliation, tmp_path):
     output = tmp_path / "conciliacion.pdf"

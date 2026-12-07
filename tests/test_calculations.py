@@ -34,8 +34,11 @@ def test_informational_fields_do_not_affect_cash():
     amounts = ReconciliationAmounts(
         net_sales=100_000,
         bags=20,
+        bags_value=700,
         garments=15,
         garments_exchange=3,
+        field_notes={
+            "garments_exchange": "Tres prendas entregadas por cambio."},
     )
     assert calculate_expected_cash(amounts) == 100_000
 

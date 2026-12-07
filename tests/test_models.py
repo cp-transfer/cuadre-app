@@ -6,6 +6,8 @@ from cuadre.models import (
     CashVerification,
     Reconciliation,
     ReconciliationAmounts,
+    INFORMATIONAL_MONETARY_FIELDS,
+    MONETARY_FIELDS,
 )
 
 
@@ -314,3 +316,43 @@ def test_reconciliation_rejects_non_text_employee_name():
             amounts=ReconciliationAmounts(),
             employee_name=123,
         )
+
+@pytest.mark.parametrize(
+    "field",
+    INFORMATIONAL_MONETARY_FIELDS,
+)
+def test_informational_monetary_fields_reject_negative_values(field):
+    with pytest.raises(ValueError):
+        ReconciliationAmounts(**{field: -1})
+
+def test_garments_exchange_requires_note():
+    with pytest.raises(
+        ValueError,
+        match="note is required for garments exchanged",
+    ):
+        ReconciliationAmounts(garments_exchange=1)
+
+
+def test_garments_exchange_rejects_blank_note():
+    with pytest.raises(
+        ValueError,
+        match="note is required for garments exchanged",
+    ):
+        ReconciliationAmounts(
+            garments_exchange=1,
+            field_notes={"garments_exchange": "   "},
+        )
+
+
+def test_garments_exchange_accepts_note():
+    amounts = ReconciliationAmounts(
+        garments_exchange=2,
+        field_notes={
+            "garments_exchange": "Juan recibe dos prendas por cambio.",
+        },
+    )
+
+    assert amounts.garments_exchange == 2
+    assert amounts.field_notes["garments_exchange"] == (
+        "Juan recibe dos prendas por cambio."
+    )
