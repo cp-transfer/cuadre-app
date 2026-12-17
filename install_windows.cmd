@@ -50,12 +50,24 @@ goto success
 
 :success
 echo.
+echo Creating desktop shortcut...
+
+if not exist ".venv\Scripts\pythonw.exe" goto shortcut_failed
+
+set "CUADRE_DIR=%CD%"
+
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; try { $desktop=[Environment]::GetFolderPath('Desktop'); $root=$env:CUADRE_DIR; $shell=New-Object -ComObject WScript.Shell; $shortcut=$shell.CreateShortcut((Join-Path $desktop 'Cuadre.lnk')); $shortcut.TargetPath=(Join-Path $root '.venv\Scripts\pythonw.exe'); $shortcut.Arguments='-m cuadre'; $shortcut.WorkingDirectory=$root; $shortcut.Description='Cuadre App'; $shortcut.Save(); exit 0 } catch { Write-Error $_; exit 1 }"
+
+if errorlevel 1 goto shortcut_failed
+
+echo.
 echo ========================================
 echo Installation completed successfully.
 echo ========================================
 echo.
-echo Launch with:
-echo .venv\Scripts\python.exe -m cuadre
+echo Desktop shortcut created: Cuadre
+echo.
+echo You can now launch Cuadre from the Desktop.
 echo.
 endlocal
 exit /b 0
@@ -85,6 +97,15 @@ goto failed
 :install_failed
 echo ERROR: Could not install Cuadre App.
 goto failed
+
+:shortcut_failed
+echo.
+echo ERROR: Cuadre was installed, but the desktop shortcut could not be created.
+echo You can still launch the application manually with:
+echo .venv\Scripts\python.exe -m cuadre
+echo.
+endlocal
+exit /b 1
 
 :failed
 echo.

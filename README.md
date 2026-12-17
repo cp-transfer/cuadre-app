@@ -97,7 +97,7 @@ Always launch using the virtual environment created for this repository.
 
 ## 1. Download prerequisites
 
-Install these programs before cloning the repository:
+Install these programs before installing Cuadre:
 
 1. **Git for Windows:** https://git-scm.com/download/win
 2. **Python 3.12 or newer:** https://www.python.org/downloads/windows/
@@ -108,37 +108,25 @@ Install these programs before cloning the repository:
 
    A PDF application with a registered Windows print action is required for printing. Set the PDF application as the default for `.pdf` files.
 
-## 2. Clone the repository
+## 2. Install Cuadre
 
-Open PowerShell:
+Open Windows Command Prompt (CMD).
 
-```powershell
-git clone https://github.com/cp-transfer/cuadre-app.git
-cd cuadre-app
+Copy and paste this command:
+
+```cmd
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "iex (irm 'https://raw.githubusercontent.com/cp-transfer/cuadre-app/master/bootstrap_windows.ps1')"
 ```
 
-## 3. Install Cuadre
+The bootstrap automatically:
 
-Run the included installer:
+- Detects an existing Cuadre installation on the Desktop.
+- Offers Reinstall, Remove, or Cancel when an installation exists.
+- Clones the repository when a new installation is needed.
+- Runs the Windows installer.
+- Creates a Cuadre desktop shortcut.
 
-```powershell
-.\install_windows.cmd
-```
-
-The installer automatically:
-
-- Checks that Python 3.12 or newer is available.
-- Creates the `.venv` virtual environment.
-- Updates pip.
-- Installs Cuadre and its required dependencies.
-
-## 4. Launch
-
-```powershell
-.\.venv\Scripts\python.exe -m cuadre
-```
-
-Always launch using the virtual environment inside the cloned repository.
+Store configuration and reconciliation history are preserved when reinstalling or removing Cuadre.
 
 ---
 
@@ -155,14 +143,7 @@ git pull origin master
 
 ## Windows
 
-From the repository directory:
-
-```powershell
-git pull origin master
-.\.venv\Scripts\python.exe -m pip install --upgrade --force-reinstall .
-```
-
-Always use the Python executable inside the repository's `.venv`.
+To reinstall Cuadre or replace the existing application files, run the installation command from the Windows installation instructions and select **Reinstall**.
 
 ---
 
