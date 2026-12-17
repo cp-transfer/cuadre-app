@@ -15,6 +15,16 @@ echo.
 
 if /i not "%INSTALL_NAME%"=="cuadre-app" goto invalid_folder
 
+where.exe git.exe >nul 2>&1
+if errorlevel 1 goto git_missing
+
+if not exist "%INSTALL_DIR%\.git" goto invalid_repository
+
+set "REPOSITORY_ORIGIN="
+for /f "delims=" %%I in ('git.exe -C "%INSTALL_DIR%" remote get-url origin 2^>nul') do set "REPOSITORY_ORIGIN=%%I"
+
+if /i not "%REPOSITORY_ORIGIN%"=="https://github.com/cp-transfer/cuadre-app.git" goto invalid_repository
+
 echo This will remove the Cuadre application folder:
 echo.
 echo %INSTALL_DIR%
@@ -68,6 +78,17 @@ exit /b 0
 
 :invalid_folder
 echo ERROR: This script must run from the cuadre-app folder.
+endlocal
+exit /b 1
+
+:git_missing
+echo ERROR: Git for Windows is required to verify this installation.
+endlocal
+exit /b 1
+
+:invalid_repository
+echo ERROR: This folder is not the official Cuadre repository.
+echo No application files were removed.
 endlocal
 exit /b 1
 
