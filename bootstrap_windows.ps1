@@ -1,4 +1,4 @@
-
+ 
 $ErrorActionPreference = "Stop"
 
 $RepositoryUrl = "https://github.com/cp-transfer/cuadre-app.git"
@@ -90,6 +90,8 @@ try {
             Write-Host "Operation cancelled. No changes were made."
             exit 0
         }
+
+        Set-Location -LiteralPath $Desktop
 
         if (Test-Path -LiteralPath $ShortcutPath) {
             Remove-Item -LiteralPath $ShortcutPath -Force
