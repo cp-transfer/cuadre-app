@@ -102,7 +102,11 @@ def save_submission(
 
     try:
         pdf_path = temporary_dir / "report.pdf"
-        generate_reconciliation_pdf(reconciliation, pdf_path)
+        generate_reconciliation_pdf(
+            reconciliation,
+            pdf_path,
+            submitted_at=submitted_at,
+        )
 
         metadata = _build_metadata(
             reconciliation,

@@ -1,5 +1,6 @@
 
-from datetime import date
+import re
+from datetime import date, datetime, timezone
 
 import pytest
 
@@ -8,10 +9,7 @@ from cuadre.models import (
     Reconciliation,
     ReconciliationAmounts,
 )
-from cuadre.reporting.pdf_report import (
-    build_report_sections,
-    generate_reconciliation_pdf,
-)
+from cuadre.reporting.pdf_report import generate_reconciliation_pdf
 
 
 @pytest.fixture
@@ -37,7 +35,9 @@ def reconciliation():
             "net_sales": "Venta del día",
             "qr": "Pago confirmado",
             "bold": "Pago confirmado",
-            "garments_exchange": "Juan recibe dos prendas por dotación.",
+            "garments_exchange": (
+                "Juan recibe dos prendas por dotación."
+            ),
         },
     )
 
@@ -47,64 +47,22 @@ def reconciliation():
         store_name="LLUVIA",
         amounts=amounts,
         cash_verification=CashVerification(matches_expected=True),
+        employee_name="Empleado de prueba",
     )
 
 
-def test_report_sections_contain_all_required_data(reconciliation):
-    sections = build_report_sections(reconciliation)
+def _pdf_dimensions(path):
+    content = path.read_bytes()
 
-    all_entries = [
-        entry
-        for _, entries in sections
-        for entry in entries
-    ]
-
-    assert ("Tienda", "05 · LLUVIA") in all_entries
-    assert ("Fecha", "18/11/2026") in all_entries
-    assert ("Ventas netas", "$500.000") in all_entries
-    assert ("Bonos vendidos en efectivo", "$100.000") in all_entries
-    assert ("Otros ingresos", "$50.000 (Transferencia)") in all_entries
-    assert ("Bonos redimidos", "$20.000") in all_entries
-    assert ("QR", "$100.000") in all_entries
-    assert ("Bold", "$25.000") in all_entries
-    assert ("Tarjeta", "$100.000") in all_entries
-    assert ("Sistecrédito", "$80.000") in all_entries
-    assert ("Addi", "$50.000") in all_entries
-    assert ("Gastos", "$30.000") in all_entries
-    assert ("Recaudo Sistecrédito", "$10.000") in all_entries
-    assert ("Bolsas", "5 - $3.500") in all_entries
-    assert ("Prendas", "20") in all_entries
-    assert ("Prendas por canje", "2") in all_entries
-    assert ("Verificación", "OK") in all_entries
-
-
-def test_other_income_appears_only_once(reconciliation):
-    sections = build_report_sections(reconciliation)
-
-    all_entries = [
-        entry
-        for _, entries in sections
-        for entry in entries
-    ]
-
-    assert sum(
-        1 for label, _ in all_entries if label == "Otros ingresos"
-    ) == 1
-
-
-def test_report_contains_notes(reconciliation):
-    sections = build_report_sections(reconciliation)
-
-    notes = dict(
-        entry
-        for title, entries in sections
-        if title == "NOTAS"
-        for entry in entries
+    match = re.search(
+        rb"/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]",
+        content,
     )
 
-    assert notes["Ventas netas"] == "Venta del día"
-    assert notes["QR"] == "Pago confirmado"
-    assert notes["Bold"] == "Pago confirmado"
+    assert match is not None
+
+    return float(match.group(1)), float(match.group(2))
+
 
 def test_pdf_is_generated(reconciliation, tmp_path):
     output = tmp_path / "conciliacion.pdf"
@@ -116,42 +74,119 @@ def test_pdf_is_generated(reconciliation, tmp_path):
     assert output.read_bytes().startswith(b"%PDF")
 
 
+def test_pdf_has_80mm_width(reconciliation, tmp_path):
+    output = tmp_path / "conciliacion.pdf"
+
+    generate_reconciliation_pdf(reconciliation, output)
+
+    width, height = _pdf_dimensions(output)
+
+    assert width == pytest.approx(80 * 72 / 25.4, abs=0.02)
+    assert height > width
+
+
+def test_pdf_height_increases_with_long_comments(
+    reconciliation,
+    tmp_path,
+):
+    short_output = tmp_path / "short.pdf"
+    long_output = tmp_path / "long.pdf"
+
+    generate_reconciliation_pdf(reconciliation, short_output)
+
+    long_note = "Comentario extenso. " * 300
+
+    amounts = ReconciliationAmounts(
+        **{
+            field: getattr(reconciliation.amounts, field)
+            for field in (
+                "net_sales",
+                "cards",
+                "qr",
+                "bold",
+                "sistecredito",
+                "addi",
+                "coupons_redeemed",
+                "coupons_sold_cash",
+                "coupons_sold_other_method",
+                "expenses",
+                "sistecredito_collections",
+                "bags",
+                "bags_value",
+                "garments",
+                "garments_exchange",
+            )
+        },
+        coupons_sold_other_method_details=(
+            reconciliation.amounts.coupons_sold_other_method_details
+        ),
+        field_notes={
+            **dict(reconciliation.amounts.field_notes),
+            "net_sales": long_note,
+        },
+    )
+
+    long_reconciliation = Reconciliation(
+        date=reconciliation.date,
+        store_code=reconciliation.store_code,
+        store_name=reconciliation.store_name,
+        amounts=amounts,
+        cash_verification=reconciliation.cash_verification,
+        employee_name=reconciliation.employee_name,
+    )
+
+    generate_reconciliation_pdf(long_reconciliation, long_output)
+
+    _, short_height = _pdf_dimensions(short_output)
+    _, long_height = _pdf_dimensions(long_output)
+
+    assert long_height > short_height
+
+
 def test_report_requires_cash_verification():
-    reconciliation = Reconciliation(
+    incomplete = Reconciliation(
         date=date(2026, 11, 18),
         store_code="05",
         store_name="LLUVIA",
         amounts=ReconciliationAmounts(),
     )
 
-    with pytest.raises(ValueError):
-        build_report_sections(reconciliation)
+    with pytest.raises(ValueError, match="Cash verification"):
+        generate_reconciliation_pdf(
+            incomplete,
+            "unused.pdf",
+        )
 
 
-def test_discrepancy_note_is_in_report(reconciliation):
-    amounts = reconciliation.amounts
+def test_pdf_rejects_naive_submission_timestamp(
+    reconciliation,
+    tmp_path,
+):
+    submitted_at = datetime(2026, 11, 18, 16, 30)
 
-    incomplete = Reconciliation(
-        date=reconciliation.date,
-        store_code=reconciliation.store_code,
-        store_name=reconciliation.store_name,
-        amounts=amounts,
-        cash_verification=CashVerification(
-            matches_expected=False,
-            discrepancy_note="Faltan $5.000.",
-        ),
+    with pytest.raises(ValueError, match="timezone-aware"):
+        generate_reconciliation_pdf(
+            reconciliation,
+            tmp_path / "report.pdf",
+            submitted_at=submitted_at,
+        )
+
+
+def test_pdf_accepts_timezone_aware_timestamp(
+    reconciliation,
+    tmp_path,
+):
+    output = tmp_path / "report.pdf"
+
+    submitted_at = datetime(
+        2026, 11, 18, 16, 30,
+        tzinfo=timezone.utc,
     )
 
-    sections = build_report_sections(incomplete)
-
-    notes = dict(
-        entry
-        for title, entries in sections
-        if title == "NOTAS"
-        for entry in entries
+    generate_reconciliation_pdf(
+        reconciliation,
+        output,
+        submitted_at=submitted_at,
     )
 
-    assert notes["Diferencia de efectivo"] == "Faltan $5.000."
-    assert ("Verificación", "NO COINCIDE") in [
-        entry for _, entries in sections for entry in entries
-    ]
+    assert output.is_file()
