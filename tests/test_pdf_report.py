@@ -9,7 +9,11 @@ from cuadre.models import (
     Reconciliation,
     ReconciliationAmounts,
 )
-from cuadre.reporting.pdf_report import generate_reconciliation_pdf
+from cuadre.reporting.pdf_report import (
+    PAGE_WIDTH,
+    SIDE_MARGIN,
+    generate_reconciliation_pdf,
+)
 
 
 @pytest.fixture
@@ -83,6 +87,13 @@ def test_pdf_has_80mm_width(reconciliation, tmp_path):
 
     assert width == pytest.approx(80 * 72 / 25.4, abs=0.02)
     assert height > width
+
+
+def test_pdf_body_width_is_72mm():
+    assert SIDE_MARGIN == pytest.approx(4 * 72 / 25.4)
+    assert PAGE_WIDTH - 2 * SIDE_MARGIN == pytest.approx(
+        72 * 72 / 25.4
+    )
 
 
 def test_pdf_height_increases_with_long_comments(

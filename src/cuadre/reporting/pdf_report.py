@@ -19,10 +19,10 @@ from cuadre.models import Reconciliation
 
 
 PAGE_WIDTH = 80 * mm
-SIDE_MARGIN = 3.5 * mm
+SIDE_MARGIN = 4 * mm
 TOP_MARGIN = 2 * mm
 BOTTOM_MARGIN = 2 * mm
-HEADER_HEIGHT = 35 * mm
+HEADER_HEIGHT = 40 * mm
 FOOTER_HEIGHT = 18 * mm
 HEADER_GAP = 3 * mm
 FOOTER_GAP = 2 * mm
@@ -30,7 +30,6 @@ FOOTER_GAP = 2 * mm
 NAVY = colors.HexColor("#3F3F54")
 CHARCOAL = colors.HexColor("#2B2B2B")
 YELLOW = colors.HexColor("#EEDA63")
-LIGHT = colors.HexColor("#F4F4F4")
 WHITE = colors.white
 MUTED = colors.HexColor("#777783")
 BORDER = colors.HexColor("#E2E2E6")
@@ -70,41 +69,62 @@ class _ReceiptHeader(Flowable):
         if logo.is_file():
             c.drawImage(
                 str(logo),
-                (self.width - 18 * mm) / 2,
-                self.height - 18 * mm,
-                width=18 * mm,
-                height=15 * mm,
+                (self.width - 22 * mm) / 2,
+                self.height - 19 * mm,
+                width=22 * mm,
+                height=17 * mm,
                 preserveAspectRatio=True,
                 anchor="c",
                 mask="auto",
             )
 
-        c.setFillColor(YELLOW)
-        c.setFont("Helvetica-Bold", 7)
         store_line = (
             f"C.P. COMPANY  ·  {self.reconciliation.store_code}"
             f"  ·  {self.reconciliation.store_name}"
         )
+        c.setFillColor(YELLOW)
+        c.setFont("Helvetica-Bold", 8.5)
         c.drawCentredString(
-            self.width / 2, 14 * mm, store_line
+            self.width / 2, 17 * mm, store_line
         )
 
         c.setFillColor(WHITE)
-        c.setFont("Helvetica-Bold", 12)
+        c.setFont("Helvetica-Bold", 13.5)
         c.drawCentredString(
-            self.width / 2, 10 * mm, "Reporte cuadre de caja"
+            self.width / 2, 12.5 * mm, "Reporte cuadre de caja"
+        )
+
+        c.setFont("Helvetica-Bold", 8)
+        metadata = (
+            f"Fecha: {self.reconciliation.date:%d/%m/%Y}"
+            f"     Hora: {self.submitted_at:%H:%M}"
+        )
+        c.drawCentredString(
+            self.width / 2, 7.5 * mm, metadata
         )
 
         employee = self.reconciliation.employee_name or "—"
-        metadata = (
-            f"Fecha: {self.reconciliation.date:%d/%m/%Y}"
-            f"   Hora: {self.submitted_at:%H:%M}"
-            f"   Nombre: {employee}"
+        employee_style = ParagraphStyle(
+            "ReceiptHeaderEmployee",
+            fontName="Helvetica-Bold",
+            fontSize=7.5,
+            leading=8.5,
+            alignment=1,
+            textColor=WHITE,
+            splitLongWords=1,
         )
-
-        c.setFont("Helvetica", 6.2)
-        c.drawCentredString(
-            self.width / 2, 5.5 * mm, metadata
+        employee_paragraph = Paragraph(
+            f"Nombre: {_paragraph_text(employee)}",
+            employee_style,
+        )
+        employee_width = self.width - 2 * SIDE_MARGIN
+        _, employee_height = employee_paragraph.wrap(
+            employee_width, 6 * mm
+        )
+        employee_paragraph.drawOn(
+            c,
+            SIDE_MARGIN,
+            1.5 * mm + max(0, (6 * mm - employee_height) / 2),
         )
 
         c.restoreState()
@@ -135,22 +155,14 @@ class _ReceiptFooter(Flowable):
         if logo.is_file():
             c.drawImage(
                 str(logo),
-                (self.width - 42 * mm) / 2,
-                6 * mm,
-                width=42 * mm,
-                height=9 * mm,
+                5 * mm,
+                2 * mm,
+                width=70 * mm,
+                height=14 * mm,
                 preserveAspectRatio=True,
                 anchor="c",
                 mask="auto",
             )
-
-        c.setFillColor(YELLOW)
-        c.setFont("Helvetica-Oblique", 6.5)
-        c.drawCentredString(
-            self.width / 2,
-            3 * mm,
-            "C . P .  C O M P A N Y - 1 9 8 5",
-        )
 
         c.restoreState()
 
@@ -398,13 +410,6 @@ def generate_reconciliation_pdf(
 
     document.setTitle("Conciliación de caja")
     document.setAuthor("C.P. COMPANY")
-
-    # Receipt background.
-    document.setFillColor(LIGHT)
-    document.rect(
-        0, 0, PAGE_WIDTH, page_height,
-        fill=1, stroke=0,
-    )
 
     header = _ReceiptHeader(reconciliation, submitted_at)
     header.wrap(PAGE_WIDTH, HEADER_HEIGHT)
