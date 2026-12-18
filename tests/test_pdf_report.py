@@ -11,6 +11,7 @@ from cuadre.models import (
 )
 from cuadre.reporting.pdf_report import (
     PAGE_WIDTH,
+    PRINT_HORIZONTAL_OFFSET,
     SIDE_MARGIN,
     generate_reconciliation_pdf,
 )
@@ -94,6 +95,10 @@ def test_pdf_body_width_is_72mm():
     assert PAGE_WIDTH - 2 * SIDE_MARGIN == pytest.approx(
         72 * 72 / 25.4
     )
+
+
+def test_pdf_compensates_for_printer_horizontal_offset():
+    assert PRINT_HORIZONTAL_OFFSET == pytest.approx(3 * 72 / 25.4)
 
 
 def test_pdf_height_increases_with_long_comments(

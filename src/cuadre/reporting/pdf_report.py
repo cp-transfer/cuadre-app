@@ -20,6 +20,7 @@ from cuadre.models import Reconciliation
 
 PAGE_WIDTH = 80 * mm
 SIDE_MARGIN = 4 * mm
+PRINT_HORIZONTAL_OFFSET = 3 * mm
 TOP_MARGIN = 2 * mm
 BOTTOM_MARGIN = 2 * mm
 HEADER_HEIGHT = 40 * mm
@@ -410,6 +411,8 @@ def generate_reconciliation_pdf(
 
     document.setTitle("Conciliación de caja")
     document.setAuthor("C.P. COMPANY")
+    document.saveState()
+    document.translate(-PRINT_HORIZONTAL_OFFSET, 0)
 
     header = _ReceiptHeader(reconciliation, submitted_at)
     header.wrap(PAGE_WIDTH, HEADER_HEIGHT)
@@ -438,6 +441,7 @@ def generate_reconciliation_pdf(
         item.drawOn(document, SIDE_MARGIN, y)
         y -= item.getSpaceAfter()
 
+    document.restoreState()
     document.showPage()
     document.save()
 
